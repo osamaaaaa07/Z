@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@theme { --color-violet-600:#6842ec; }
+body {background:#f5f6fb;color:#202138;font:15px/1.6 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+/* Une colonne sur téléphone, menu latéral dès md, tendances dès lg. */
+.layout { @apply mx-auto grid items-start gap-7 max-w-[1260px] p-4 md:p-8 md:grid-cols-[202px_minmax(0,1fr)] lg:grid-cols-[206px_minmax(0,1fr)_300px]; }
+aside { @apply flex items-center justify-between md:block md:sticky md:top-8; }
+.brand,.avatar,.rank { @apply grid place-items-center text-white rounded-full size-11 shrink-0 overflow-hidden font-bold text-sm; }
+.brand { @apply rounded-2xl bg-violet-600 -rotate-6 shadow-lg shadow-violet-200; }
+.brand svg {width:24px;height:24px}
+.avatar img {width:100%;height:100%;object-fit:cover}
+.rank { @apply bg-orange-50 text-orange-600 text-xs size-9; }
+/* Le menu mobile reste accessible en bas pendant le défilement. */
+nav { @apply fixed bottom-0 left-0 w-full bg-white flex justify-evenly py-2 z-10 md:static md:bg-transparent md:block md:mt-9; }
+nav a,.logout { @apply relative flex items-center gap-3 p-3 rounded-xl font-semibold text-slate-600 md:mb-2; }
+nav span,.logout span { @apply hidden md:inline; }
+.active { @apply bg-violet-100 text-violet-700; }
+.dot { @apply bg-orange-500 size-2 rounded-full absolute left-7 top-2; }
+.logout { @apply md:mt-16; }
+h1 { @apply text-2xl sm:text-[28px] font-bold tracking-tight; }
+h2 { @apply text-lg font-bold tracking-tight; }
+/* Style partagé par les publications et les formulaires. */
+.card { @apply bg-white rounded-[22px] border border-[#e8e9f2] p-4 sm:p-5 shadow-[0_3px_12px_#27226104]; }
+.row { @apply flex gap-3 items-center; }
+svg {width:19px;height:19px;flex-shrink:0}
+small { @apply text-slate-500 text-[13px]; }
+button { @apply inline-flex gap-2 items-center justify-center cursor-pointer font-medium disabled:opacity-50; }
+button:hover,a:hover,.accent { @apply text-violet-600; }
+.primary,.soft { @apply rounded-xl px-5 py-2.5 bg-violet-600 text-white font-semibold hover:bg-violet-700 hover:text-white; }
+.soft { @apply px-3 py-1.5 rounded-full text-xs bg-violet-50 text-violet-700; }
+textarea { @apply w-full resize-y py-2; }
+input:not([type=checkbox]),.field,select { @apply w-full min-w-0 rounded-xl bg-slate-100 p-3; }
+:focus-visible {outline:2px solid #755be7;outline-offset:2px}
+.tabs { @apply gap-6 font-semibold text-slate-500; }
+.tabs button { @apply pb-2 px-1 border-b-2 border-transparent; }
+.tabs .selected { @apply text-violet-600 border-violet-600; }
