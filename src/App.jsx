@@ -1,6 +1,6 @@
 // Navigation et mise en page. Les écrans se trouvent dans pages et les éléments réutilisables dans components.
 import React, { useState, useEffect } from 'react'
-import { FiArrowLeft, FiBell, FiHash, FiHome, FiLogOut, FiPlus, FiSearch, FiSettings, FiShield, FiUser } from 'react-icons/fi'
+import { FiArrowLeft, FiBell, FiBookmark, FiHome, FiLogOut, FiPlus, FiSearch, FiSettings, FiShield, FiUser } from 'react-icons/fi'
 import { load } from './data'
 import { go, tags } from './utils'
 import { Avatar, logo } from './components/Common'
@@ -47,7 +47,7 @@ export default function App() {
       ...changes
     };
     try {
-      localStorage.setItem('echo-campus-v2', JSON.stringify(next));
+      localStorage.setItem('z-campus-v2', JSON.stringify(next));
     } catch {
       alert('Stockage local saturé. Vos modifications restent en mémoire.');
     }
@@ -60,13 +60,14 @@ export default function App() {
   if (!me || ['connexion', 'inscription'].includes(page)) return <Auth register={page === 'inscription'} state={state} update={update} />;
   const actions = createActions(state, update, page, me)
   const { patch, has, badge } = actions
-  const cards = createCards({ state, id, me, user, ...actions })
+  const cards = createCards({ state, id, me, user, update, ...actions })
   const { person } = cards
   const trending = [...new Set(state.posts.flatMap(p => tags(p.text)))].map(tag => [tag, state.posts.filter(p => tags(p.text).includes(tag)).length]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const nav = [['', 'Accueil', FiHome],
-  ['explorer', 'Explorer', FiHash],
+  ['explorer', 'Explorer', FiSearch],
   ['notifications', 'Notifications', FiBell],
-  ['profil/' + id, 'Mon profil', FiUser],
+  ['signets', 'Signets', FiBookmark],
+  ['profil/' + id, 'Profil', FiUser],
   ['parametres', 'Paramètres', FiSettings], ...(me.admin ? [['admin', 'Administration', FiShield]] : [])];
   let title = nav.find(([r]) => r.split('/')[0] === page)?.[1],
     body;
@@ -85,11 +86,11 @@ export default function App() {
     body = <Explore {...view} />
   }
   if (page === 'profil' && profile) {
-    title = 'Profil'
+    title = profile.name
     body = <Profile {...view} />
   }
   if (page === 'tweet' && post) {
-    title = 'Discussion'
+    title = 'Post'
     body = <Discussion {...view} />
   }
   if (page === 'notifications') {
@@ -99,58 +100,64 @@ export default function App() {
     body = <Admin {...view} />
   }
   if (page === 'parametres') body = <Settings me={me} patch={patch} />
+  if (page === 'signets') {
+    // Les signets sont privés et appartiennent au profil connecté.
+    const saved = state.posts.filter(p => (me.saved || []).includes(p.id))
+    body = saved.length ? cards.list(saved) : <div className="card"><h2>Enregistrez des posts pour plus tard</h2><p>Utilisez le signet sous un post pour le retrouver ici.</p></div>
+  }
   if (!body) {
     title = page === 'admin' ? 'Accès refusé' : 'Page introuvable';
     body = <a className="accent" href="#/">Retour à l’accueil</a>;
   }
+
+  function compose() {
+    go('')
+    setTimeout(() => document.querySelector('textarea')?.focus(), 100)
+  }
+  function logout() {
+    update({session:null})
+    go('connexion')
+  }
+
   return <div className="layout">
     <aside>
       {logo}
-      <nav>{nav.map(([route, label, Icon]) => <a key={route} href={'#/' + route} title={label} aria-label={label} className={page === route.split('/')[0] ? 'active' : ''}>
-        <Icon />
-        <span>{label}</span>
-        {route === 'notifications' && badge && <i className="dot" />}
-      </a>)}</nav>
-      <button className="primary w-full mt-6 hidden! md:flex!" onClick={() => {
-        go('');
-        setTimeout(() => document.querySelector('textarea')?.focus(), 80);
-      }}><FiPlus />Publier</button>
-      <button title="Déconnexion" className="logout" onClick={() => {
-        update({
-          session: null
-        });
-        go('connexion');
-      }}>
-        <FiLogOut />
-        <span>Déconnexion</span>
+      <nav aria-label="Navigation principale">
+        {nav.map(([route,label,Icon]) => <a key={route} href={'#/'+route}
+          title={label} aria-label={label} aria-current={page===route.split('/')[0]?'page':undefined}>
+          <Icon/><span>{label}</span>
+          {route==='notifications' && badge && <i className="dot"/>}
+        </a>)}
+        <button title="Poster" aria-label="Poster" className="quick-post" onClick={compose}><FiPlus/></button>
+      </nav>
+      <button className="primary compose" title="Poster" onClick={compose}><FiPlus/><span>Poster</span></button>
+      <button className="account" title="Déconnexion" onClick={logout}>
+        <span className="avatar" style={{background:me.color}}>{me.photo?<img src={me.photo} alt=""/>:me.name.slice(0,1)}</span>
+        <span className="identity">{me.name}<small>@{id}</small></span><FiLogOut/>
       </button>
     </aside>
-    <main className="min-w-0 space-y-4 pb-24">
-      <header className="row mb-6">
-        {page && <a href="#/" title="Accueil"><FiArrowLeft /></a>}
-        <h1 className="flex-1">{title}</h1>
-        <Avatar u={me} />
-      </header>
+    <main className="timeline">
+      {page ? <header className="row">
+        <a href="#/" title="Accueil"><FiArrowLeft/></a><h1>{title}</h1>
+      </header> : <div className="mobile-head"><Avatar u={me}/>{logo}<button onClick={logout} title="Déconnexion"><FiLogOut/></button></div>}
       {body}
     </main>
-    <section className="hidden lg:block space-y-5">
-      <a href="#/explorer" className="row bg-white p-4 rounded-2xl text-slate-500"><FiSearch />Rechercher sur Écho</a>
-      <div className="card">
-        <h2>Tendances du campus</h2>
-        {trending.map(([tag, n], i) => <a className="row mt-5" key={tag} href={'#/explorer/' + tag.slice(1)}>
-          <i className="rank">0{i + 1}</i>
-          <div>
-            <b>{tag}</b>
-            <small className="block">{n} publication{n > 1 ? 's' : ''}</small>
-          </div>
+    <section className="rail">
+      <a className="search" href="#/explorer"><FiSearch/>Chercher</a>
+      <section>
+        <h2>Ce qui se passe</h2>
+        {trending.map(([tag,n]) => <a className="trend" key={tag} href={'#/explorer/'+tag.slice(1)}>
+          <small>Tendances · Campus</small><b>{tag}</b>
+          <small>{n} post{n>1?'s':''}</small>
         </a>)}
-      </div>
-      <div className="card">
-        <h2>À découvrir</h2>
-        {state.users.filter(u => u.id !== id && !has('follows', u.id)).slice(0, 3).map(u => person(u))}
-        <a className="accent" href="#/explorer">Voir les étudiants →</a>
-      </div>
-      <small>Écho Campus · Démo locale</small>
+        <a className="more" href="#/explorer">Voir plus</a>
+      </section>
+      <section>
+        <h2>Suggestions</h2>
+        {state.users.filter(u=>u.id!==id&&!has('follows',u.id)).slice(0,3).map(u=>person(u))}
+        <a className="more" href="#/explorer">Voir plus</a>
+      </section>
+      <small>© Z · Réseau étudiant · Démo locale</small>
     </section>
-  </div>;
+  </div>
 }

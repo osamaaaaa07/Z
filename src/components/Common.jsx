@@ -1,9 +1,14 @@
 // Éléments partagés par plusieurs écrans.
 import React from 'react'
-import { FiFeather, FiImage } from 'react-icons/fi'
+import { FiImage } from 'react-icons/fi'
 import { readPhoto } from '../data'
 
-export const logo = <a href="#/" className="flex items-center gap-2 text-3xl font-black tracking-tighter"><i className="brand"><FiFeather /></i>écho<span className="text-violet-600">.</span></a>;
+// Le logo est partagé entre la navigation, la connexion et l’inscription.
+export const logo = (
+  <a href="#/" aria-label="Z — Accueil" className="inline-flex rounded-2xl">
+    <img src="/z.svg" width="32" height="32" alt="Z" className="brand" />
+  </a>
+)
 // On transforme uniquement les mentions et hashtags en liens React, sans injecter de HTML.
 export function Rich({
   text

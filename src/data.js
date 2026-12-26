@@ -57,7 +57,9 @@ export const seed = {
 // Au premier lancement, on charge les exemples. Ensuite, on relit la session locale.
 export function load() {
   try {
-    return JSON.parse(localStorage.getItem('echo-campus-v2')) || seed;
+    // À la première ouverture de Z, récupérer les données de la version précédente.
+    const saved = localStorage.getItem('z-campus-v2') ?? localStorage.getItem('echo-campus-v2')
+    return JSON.parse(saved) || seed
   } catch {
     return seed;
   }

@@ -5,6 +5,11 @@ import Editor from '../components/Editor'
 
 export default function Home({ state, update, me, id, filter, setFilter, list, has }) {
   return <>
+    <div className="tabs">
+      {['Tous','Abonnements'].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>setFilter(t)}>
+        {t==='Tous'?'Pour vous':t}
+      </button>)}
+    </div>
     <Editor me={me} save={data => {
       const p = {
         ...data,
@@ -26,7 +31,7 @@ export default function Home({ state, update, me, id, filter, setFilter, list, h
       });
       setFilter('Tous');
     }} />
-    <div className="row tabs">{['Tous', 'Abonnements'].map(t => <button key={t} className={filter === t ? 'selected' : ''} onClick={() => setFilter(t)}>{t}</button>)}</div>
+
     {list(state.posts.filter(p => filter === 'Tous' || has('follows', p.author) || p.author === id || state.reposts.some(([a, b]) => b === p.id && has('follows', a))))}
   </>;
 }

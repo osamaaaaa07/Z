@@ -16,7 +16,7 @@ export default function Notifications({ state, update, user, id, notes }) {
     {notes.map(n => <div className="row py-4" key={n.id}>
       <Avatar u={user(n.from)} />
       <a className={n.read ? 'text-slate-500' : 'font-bold'} onClick={() => read(n.id)} href={'#/' + (n.post ? 'tweet/' + n.post : 'profil/' + n.from)}>
-        {user(n.from).name}
+        {user(n.from).name}{' '}
         {n.action}
       </a>
     </div>)}

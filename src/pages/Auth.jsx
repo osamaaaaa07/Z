@@ -9,9 +9,9 @@ export default function Auth({
   update
 }) {
   // TODO POST /auth/login ou /auth/register. Aucun mot de passe conservé dans la démo.
-  return <main className="mx-auto max-w-md py-20 px-4">
+  return <main className="auth">
     {logo}
-    <form className="card mt-8 grid gap-4" onSubmit={e => {
+    <form className="card grid gap-4" onSubmit={e => {
       e.preventDefault();
       const {
         username,
@@ -34,6 +34,7 @@ export default function Auth({
       });
       go('');
     }}>
+      <small>Z · Démonstration étudiante</small>
       <h1>{register ? 'Créer un compte' : 'Connexion'}</h1>
       {register && <>
         <input name="name" placeholder="Nom complet" required />

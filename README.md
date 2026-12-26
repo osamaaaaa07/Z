@@ -1,4 +1,6 @@
-# Écho Campus
+# Z
+
+<img src="public/z.svg" width="80" alt="Logo Z">
 
 Interface en français du réseau étudiant décrit dans le dossier du 24 décembre 2026. React 19, Vite 6, Tailwind CSS 4 et React Icons. Aucun serveur métier ni base de données.
 
@@ -13,7 +15,9 @@ npm.cmd run dev
 
 Ouvrir l’adresse donnée par Vite. Pour vérifier la production, lancer `npm.cmd run build` puis `npm.cmd run preview`. Le dossier dist contient le site à déployer à la racine. demo.html est un instantané indépendant, à exclure du déploiement.
 
-La démo démarre avec **nora**. Cliquer sur Déconnexion puis choisir **mehdi** pour tester l’administration. Les comptes créés ont le rôle étudiant. Les mots de passe fictifs ne sont ni enregistrés ni vérifiés. Ne pas utiliser de vraies données. Les modifications restent dans ce navigateur. Pour repartir de zéro, retirer la clé echo-campus-v2 du stockage local et recharger. Le fichier autonome et le serveur Vite ont des stockages distincts.
+La démo démarre avec **nora**. Cliquer sur Déconnexion puis choisir **mehdi** pour tester l’administration. Les comptes créés ont le rôle étudiant. Les mots de passe fictifs ne sont ni enregistrés ni vérifiés. Ne pas utiliser de vraies données. Les modifications restent dans ce navigateur. Pour repartir de zéro, retirer les clés z-campus-v2 et echo-campus-v2 du stockage local et recharger. Le fichier autonome et le serveur Vite ont des stockages distincts.
+
+Interface inspir?e de X, projet ?tudiant ind?pendant. Monogramme Z monochrome dans public/z.svg. La navigation passe en bas à 650 px ou moins, les tendances apparaissent au-delà de 1050 px et les libellés du menu au-delà de 1190 px. Th?me clair ou sombre selon les pr?f?rences du syst?me.
 
 ## Navigation
 
@@ -27,6 +31,7 @@ Le routeur de src/App.jsx observe hashchange. Les liens directs fonctionnent san
 | #/profil/lina | Publications et republications de Lina |
 | #/profil/lina/abonnes et #/profil/lina/abonnements | Relations |
 | #/tweet/1 et #/tweet/1/modifier | Discussion et édition réservée à l’auteur |
+| #/signets | Posts enregistr?s par le compte actif |
 | #/notifications | Lecture individuelle ou globale |
 | #/parametres | Photo, bio, vacances et Spotify simulé |
 | #/admin | Gestion des rôles et suppression des comptes |
