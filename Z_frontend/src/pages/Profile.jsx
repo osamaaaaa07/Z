@@ -14,7 +14,7 @@ export default function Profile({ state, id, param, sectionName, profile, person
       <div className="row justify-between">
         <Avatar u={profile}/>
         {id===param ? <a className="outline-btn" href="#/parametres">Éditer le profil</a> :
-          <button className="soft" onClick={()=>toggle('follows',param,'vous suit')}>{has('follows',param)?'Abonné':'Suivre'}</button>}
+          <button className="soft" onClick={()=>toggle('follows',param)}>{has('follows',param)?'Abonné':'Suivre'}</button>}
       </div>
       <h2>{profile.name}</h2><small>@{param}</small>
       <p>{profile.bio}</p>

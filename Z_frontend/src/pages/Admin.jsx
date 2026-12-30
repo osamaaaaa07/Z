@@ -1,4 +1,4 @@
-// La page est réservée aux administrateurs. Express devra aussi vérifier les autorisations.
+// La page est réservée aux administrateurs. Express vérifie aussi les autorisations.
 import React from 'react'
 
 export default function Admin({ state, person }) {

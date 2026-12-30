@@ -1,7 +1,8 @@
 // Navigation et mise en page. Les écrans se trouvent dans pages et les éléments réutilisables dans components.
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { FiArrowLeft, FiBell, FiBookmark, FiHome, FiLogOut, FiPlus, FiSearch, FiSettings, FiShield, FiUser } from 'react-icons/fi'
-import { load } from './data'
+import { io } from 'socket.io-client'
+import { load, request } from './data'
 import { go, tags } from './utils'
 import { Avatar, logo } from './components/Common'
 
@@ -17,7 +18,9 @@ import { createCards } from './components/Cards'
 import { createActions } from './actions'
 
 export default function App() {
-  const [state, setState] = useState(load),
+  const [token, setToken] = useState(sessionStorage.getItem('token'))
+  const [error, setError] = useState('')
+  const [state, setState] = useState(null),
     [hash, setHash] = useState(location.hash),
     [search, setSearch] = useState(''),
     [filter, setFilter] = useState('Tous');
@@ -40,26 +43,75 @@ export default function App() {
       return '';
     }
   });
-  // Garder en mémoire la session même si le stockage du navigateur est plein.
-  function update(changes) {
-    const next = {
-      ...state,
-      ...changes
-    };
+  // Ignorer les réponses arrivées après une actualisation plus récente.
+  const version = useRef(0)
+  const refresh = useCallback(async () => {
+    const current = ++version.current
     try {
-      localStorage.setItem('z-campus-v2', JSON.stringify(next));
-    } catch {
-      alert('Stockage local saturé. Vos modifications restent en mémoire.');
+      const data = await load()
+      if (version.current === current) {
+        setState(data)
+        setError('')
+      }
+    } catch (error) {
+      if (version.current === current) setError(error.message)
     }
-    setState(next);
+  }, [])
+
+  useEffect(() => {
+    if (!token) return
+    async function start() {
+      if (location.pathname === '/spotify/callback') {
+        const params = Object.fromEntries(new URLSearchParams(location.search))
+        history.replaceState(null, '', '/#/parametres')
+        setHash(location.hash)
+        try {
+          await request('/spotify/callback', 'POST', params)
+        } catch (error) { alert(error.message) }
+      }
+      refresh()
+    }
+    start()
+    const socket = io({ auth: { token } })
+    socket.on('notification:new', refresh)
+    socket.on('disconnect', reason => {
+      if (reason === 'io server disconnect') refresh()
+    })
+    window.addEventListener('focus', refresh)
+    return () => {
+      version.current++
+      socket.disconnect()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [token, refresh])
+
+  // En vacances, le serveur conserve les alertes sans émettre de signal.
+  useEffect(() => {
+    if (token && page === 'notifications') refresh()
+  }, [page, token, refresh])
+
+  function login(value) {
+    sessionStorage.setItem('token', value)
+    setToken(value)
+    go('')
   }
+  function logout() {
+    sessionStorage.removeItem('token')
+    setToken(null)
+    setState(null)
+    setError('')
+    go('connexion')
+  }
+
+  if (!token) return <Auth key={page} register={page === 'inscription'} login={login} />
+  if (!state) return <main className="card">{error || 'Chargement…'}
+    {error && <button onClick={refresh}>Réessayer</button>}</main>
   const user = id => state.users.find(x => x.id === id),
     id = state.session,
     me = user(id);
-  // Garde visuelle uniquement. Vérifier le JWT et le rôle côté serveur à chaque requête.
-  if (!me || ['connexion', 'inscription'].includes(page)) return <Auth register={page === 'inscription'} state={state} update={update} />;
-  const actions = createActions(state, update, page, me)
-  const { patch, has, badge } = actions
+  if (!me) return <button onClick={logout}>Se reconnecter</button>
+  const actions = createActions(state, refresh, page, me)
+  const { update, has, badge } = actions
   const cards = createCards({ state, id, me, user, update, ...actions })
   const { person } = cards
   const trending = [...new Set(state.posts.flatMap(p => tags(p.text)))].map(tag => [tag, state.posts.filter(p => tags(p.text).includes(tag)).length]).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -99,7 +151,7 @@ export default function App() {
   if (page === 'admin' && me.admin) {
     body = <Admin {...view} />
   }
-  if (page === 'parametres') body = <Settings me={me} patch={patch} />
+  if (page === 'parametres') body = <Settings me={me} update={update} />
   if (page === 'signets') {
     // Les signets sont privés et appartiennent au profil connecté.
     const saved = state.posts.filter(p => (me.saved || []).includes(p.id))
@@ -114,10 +166,7 @@ export default function App() {
     go('')
     setTimeout(() => document.querySelector('textarea')?.focus(), 100)
   }
-  function logout() {
-    update({session:null})
-    go('connexion')
-  }
+
 
   return <div className="layout">
     <aside>
@@ -140,6 +189,7 @@ export default function App() {
       {page ? <header className="row">
         <a href="#/" title="Accueil"><FiArrowLeft/></a><h1>{title}</h1>
       </header> : <div className="mobile-head"><Avatar u={me}/>{logo}<button onClick={logout} title="Déconnexion"><FiLogOut/></button></div>}
+      {error && <button onClick={refresh}>{error} Réessayer</button>}
       {body}
     </main>
     <section className="rail">
@@ -157,7 +207,7 @@ export default function App() {
         {state.users.filter(u=>u.id!==id&&!has('follows',u.id)).slice(0,3).map(u=>person(u))}
         <a className="more" href="#/explorer">Voir plus</a>
       </section>
-      <small>© Z · Réseau étudiant · Démo locale</small>
+      <small>© Z · Réseau étudiant</small>
     </section>
   </div>
 }

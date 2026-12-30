@@ -1,71 +1,28 @@
-# Z
+# Z · Interface React
 
-<img src="public/z.svg" width="80" alt="Logo Z">
+Le site Vite utilise le serveur Express et MongoDB. Les étapes de démarrage et les variables d’environnement figurent dans [le guide du backend](../Z_backend/README.md).
 
-Interface en français du réseau étudiant décrit dans le dossier du 24 décembre 2026. React 19, Vite 6, Tailwind CSS 4 et React Icons. Aucun serveur métier ni base de données.
-
-## Essayer
-
-Ouvrir **demo.html** dans un navigateur moderne pour utiliser la version compilée hors ligne. Pour modifier le code, utiliser Node 22 ou 24 et lancer depuis ce dossier dans PowerShell
+Depuis ce dossier, avec Node 24 et le backend lancé sur le port 5000, exécuter dans PowerShell
 
 ```powershell
-npm.cmd install
-npm.cmd run dev
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1
 ```
 
-Ouvrir l’adresse donnée par Vite. Pour vérifier la production, lancer `npm.cmd run build` puis `npm.cmd run preview`. Le dossier dist contient le site à déployer à la racine. demo.html est un instantané indépendant, à exclure du déploiement.
-
-La démo démarre avec **nora**. Cliquer sur Déconnexion puis choisir **mehdi** pour tester l’administration. Les comptes créés ont le rôle étudiant. Les mots de passe fictifs ne sont ni enregistrés ni vérifiés. Ne pas utiliser de vraies données. Les modifications restent dans ce navigateur. Pour repartir de zéro, retirer les clés z-campus-v2 et echo-campus-v2 du stockage local et recharger. Le fichier autonome et le serveur Vite ont des stockages distincts.
-
-Interface inspir?e de X, projet ?tudiant ind?pendant. Monogramme Z monochrome dans public/z.svg. La navigation passe en bas à 650 px ou moins, les tendances apparaissent au-delà de 1050 px et les libellés du menu au-delà de 1190 px. Th?me clair ou sombre selon les pr?f?rences du syst?me.
-
-## Navigation
-
-Le routeur de src/App.jsx observe hashchange. Les liens directs fonctionnent sans réécriture serveur.
-
-| Route | Écran |
-| --- | --- |
-| #/ | Fil récent et abonnements, éditeur, image et musique |
-| #/connexion et #/inscription | Accès simulé |
-| #/explorer et #/explorer/Campus | Recherche et filtre par hashtag |
-| #/profil/lina | Publications et republications de Lina |
-| #/profil/lina/abonnes et #/profil/lina/abonnements | Relations |
-| #/tweet/1 et #/tweet/1/modifier | Discussion et édition réservée à l’auteur |
-| #/signets | Posts enregistr?s par le compte actif |
-| #/notifications | Lecture individuelle ou globale |
-| #/parametres | Photo, bio, vacances et Spotify simulé |
-| #/admin | Gestion des rôles et suppression des comptes |
-
-Pour tester, publier un message avec @lina et #Campus. Se déconnecter et saisir lina avec six caractères fictifs. Vérifier la mention, aimer et commenter, puis revenir sur le premier compte. En mode vacances la liste reste accessible sans badge. L’administrateur peut supprimer les contenus d’autrui depuis leur discussion, sans les modifier.
+Ouvrir http://127.0.0.1:5173 et créer un compte. Pour tester les mentions, ouvrir un second navigateur ou une fenêtre privée et créer un autre compte. Publier un message avec son @pseudo et #Campus, puis commenter depuis le deuxième compte.
 
 ## Lire le code
 
-- src/main.jsx démarre React et charge style.css.
-- src/App.jsx lit la route et choisit une page. Les paramètres sont passés via les propriétés React.
-- src/pages contient un fichier par écran. Commencer par Home.jsx.
-- src/components regroupe les cartes, le formulaire de publication et les éléments communs.
-- src/actions.js gère les interactions et src/data.js les exemples, les photos et les requêtes HTTP.
-- src/utils.js regroupe trois petits utilitaires.
+- `src/App.jsx` gère les pages, la session et la connexion Socket.IO.
+- `src/data.js` appelle l’API et convertit les identifiants MongoDB en pseudos pour les liens de profil.
+- `src/actions.js` regroupe les actions communes aux boutons. Par exemple, un clic sur le cœur envoie POST ou DELETE sur `/api/tweets/:id/likes`, puis recharge les données.
+- `src/pages` contient les écrans. Les cartes et l’éditeur sont dans `src/components`.
 
-Exemple de parcours pour un like : le bouton dans Cards.jsx appelle toggle dans actions.js. La fonction update dans App.jsx enregistre la nouvelle liste et React actualise le compteur.
+La session JWT reste dans sessionStorage pour cet onglet. Le frontend charge toutes les pages de résultats pour permettre la recherche locale. Cette approche convient à un petit réseau étudiant. Pour un grand volume de données, il faudra limiter les chargements à l’écran ouvert.
 
-## Raccorder le serveur
+## Vérifications
 
-1. Dans vite.config.js, adapter les proxys /api et /uploads au port Express. En production configurer le même routage sur l’hébergement. Garder MongoDB et tous les secrets côté serveur.
-2. Dans src/data.js, request est un utilitaire HTTP prêt à appeler, encore inutilisé. Remplacer load et update dans App par des lectures et mutations asynchrones. Exemple après authentification, `await request('/tweets/1/likes','POST',undefined,token)`. Gérer attente, erreurs et rechargement. Mapper les _id MongoDB vers les identifiants utilisés à l’écran.
-3. Dans Auth, brancher POST /auth/register et /auth/login puis GET /auth/me. Ne jamais accepter role depuis le formulaire. Renouveler la connexion après expiration du JWT ou une erreur 401. Vérifier côté serveur rôle, propriété et session à chaque requête.
-4. Dans Settings et person, brancher GET /users/:username, PUT /users/me et /users/me/vacation-mode, GET /users/:username/{tweets,followers,following}, POST et DELETE /users/:username/follow.
-5. Pour le fil, GET /tweets, /tweets/feed, /tweets?hashtag=Campus et /tweets/:id. Dans Editor, POST /tweets et PUT /tweets/:id avec FormData pour les images. Vérifier côté serveur le contenu de 1 à 280 caractères, la bio de 160 caractères et les images JPEG, PNG ou WebP de 5 Mo maximum.
-6. Dans src/actions.js, dans toggle, POST et DELETE /tweets/:id/likes ou /retweets. La démo utilise des couples utilisateur et publication. Sur le serveur, résoudre retweetOf vers l’original et retourner les compteurs agrégés. Pour les commentaires, GET et POST /tweets/:id/comments puis PUT et DELETE /comments/:id.
-7. Pour la modération, DELETE /tweets/:id et /comments/:id. Pour les comptes, GET /admin/users, PUT /admin/users/:id/role et DELETE /admin/users/:id. Assurer les suppressions en cascade côté serveur.
-8. Remplacer les notifications locales par GET /notifications, PUT /notifications/:id/read et /notifications/read-all. Installer socket.io-client lors du raccordement et écouter notification:new. En vacances, conserver la notification sans alerte.
-9. Remplacer le bouton Spotify simulé par GET /spotify/auth-url puis POST /spotify/callback après validation de state. Alimenter le sélecteur via GET /spotify/tracks, transmettre spotifyTrackId à la création et déconnecter via DELETE /spotify/connection. Prévoir une publication sans musique en cas de SPOTIFY_UNAVAILABLE.
+- `npm.cmd test` utilise Chrome installé localement, MongoDB sur le port 27017 et les dépendances des deux dossiers. Le test lance une API temporaire et vérifie deux sessions indépendantes.
+- `npm.cmd run build` produit le dossier dist. En mode production, Express sert directement ce dossier, l’API et Socket.IO sur le même port. Voir le [guide de déploiement](../README.md).
 
-Les photos de démonstration sont compressées dans le navigateur. Le stockage local est limité. La recherche porte sur les données chargées. Aucun échange entre appareils, OAuth, diffusion temps réel ou contrôle de sécurité effectif avant intégration du serveur.
-
-## Avant la remise
-
-- [ ] Tester les rôles avec deux comptes, y compris les refus 401 et 403 et la suppression en cascade.
-- [ ] Vérifier les doublons, la pagination, les formulaires invalides et les erreurs réseau.
-- [ ] Tester la navigation sur mobile, les notifications entre deux navigateurs et le mode vacances.
-- [ ] Retirer les comptes de démo, configurer les variables serveur, compiler et déployer.
+Le fichier demo.html reste une ancienne démo autonome sans serveur. Les comptes et publications de cette démo restent séparés de la base MongoDB.

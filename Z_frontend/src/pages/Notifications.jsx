@@ -2,14 +2,8 @@
 import React from 'react'
 import { Avatar } from '../components/Common'
 
-export default function Notifications({ state, update, user, id, notes }) {
-  // TODO Socket.IO : écouter notification:new après connexion, enlever l’écouteur à la déconnexion.
-  const read = key => update({
-    notes: state.notes.map(n => n.to === id && (!key || key === n.id) ? {
-      ...n,
-      read: true
-    } : n)
-  });
+export default function Notifications({ update, user, notes }) {
+  const read = key => update(key ? '/notifications/' + key + '/read' : '/notifications/read-all', 'PUT')
   return <section className="card">
     <button className="accent" onClick={() => read()}>Tout marquer comme lu</button>
     {!notes.length && <p>Aucune notification</p>}
