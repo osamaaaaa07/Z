@@ -1,71 +1,52 @@
-# Z
+# Z · Déploiement web
 
-<img src="public/z.svg" width="80" alt="Logo Z">
+## Démonstration temporaire avec Docker
 
-Interface en français du réseau étudiant décrit dans le dossier du 24 décembre 2026. React 19, Vite 6, Tailwind CSS 4 et React Icons. Aucun serveur métier ni base de données.
+Le fichier `compose.demo.yaml` lance un MongoDB isolé, le serveur web et un [tunnel Cloudflare temporaire](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Seul le site est public. Toute personne qui connaît le lien peut créer un compte. Utiliser des données de démonstration.
 
-## Essayer
-
-Ouvrir **demo.html** dans un navigateur moderne pour utiliser la version compilée hors ligne. Pour modifier le code, utiliser Node 22 ou 24 et lancer depuis ce dossier dans PowerShell
+Depuis la racine, avec Docker Desktop actif, lancer
 
 ```powershell
-npm.cmd install
-npm.cmd run dev
+docker compose -f compose.demo.yaml up -d --build --wait
+docker compose -f compose.demo.yaml logs tunnel | Select-String 'https://[a-z0-9-]+\.trycloudflare\.com'
 ```
 
-Ouvrir l’adresse donnée par Vite. Pour vérifier la production, lancer `npm.cmd run build` puis `npm.cmd run preview`. Le dossier dist contient le site à déployer à la racine. demo.html est un instantané indépendant, à exclure du déploiement.
+Le lien apparaît après quelques secondes et change à chaque redémarrage du tunnel. Les données restent dans le volume Docker local. Les sessions expirent au redémarrage du serveur web. Spotify est désactivé.
 
-La démo démarre avec **nora**. Cliquer sur Déconnexion puis choisir **mehdi** pour tester l’administration. Les comptes créés ont le rôle étudiant. Les mots de passe fictifs ne sont ni enregistrés ni vérifiés. Ne pas utiliser de vraies données. Les modifications restent dans ce navigateur. Pour repartir de zéro, retirer les clés z-campus-v2 et echo-campus-v2 du stockage local et recharger. Le fichier autonome et le serveur Vite ont des stockages distincts.
+Pour fermer le lien et arrêter la démo en conservant les données, lancer `docker compose -f compose.demo.yaml down`.
 
-Interface inspir?e de X, projet ?tudiant ind?pendant. Monogramme Z monochrome dans public/z.svg. La navigation passe en bas à 650 px ou moins, les tendances apparaissent au-delà de 1050 px et les libellés du menu au-delà de 1190 px. Th?me clair ou sombre selon les pr?f?rences du syst?me.
+## Railway Free
 
-## Navigation
+Le Dockerfile à la racine compile React et démarre Express sur le port 8080. Les fichiers .env et les données locales sont exclus de l’image. Le conteneur fonctionne avec un utilisateur sans droits administrateur.
 
-Le routeur de src/App.jsx observe hashchange. Les liens directs fonctionnent sans réécriture serveur.
+Dans le service web, définir `MONGODB_URI` comme référence à la variable privée `MONGO_URL` du service MongoDB. Définir `MONGODB_DB_NAME=student_social_network` et générer un `JWT_SECRET` propre à ce déploiement, de 32 octets aléatoires au minimum. Ne pas exposer la base sur Internet. Associer le domaine public au seul service web et vérifier `/health`.
 
-| Route | Écran |
-| --- | --- |
-| #/ | Fil récent et abonnements, éditeur, image et musique |
-| #/connexion et #/inscription | Accès simulé |
-| #/explorer et #/explorer/Campus | Recherche et filtre par hashtag |
-| #/profil/lina | Publications et republications de Lina |
-| #/profil/lina/abonnes et #/profil/lina/abonnements | Relations |
-| #/tweet/1 et #/tweet/1/modifier | Discussion et édition réservée à l’auteur |
-| #/signets | Posts enregistr?s par le compte actif |
-| #/notifications | Lecture individuelle ou globale |
-| #/parametres | Photo, bio, vacances et Spotify simulé |
-| #/admin | Gestion des rôles et suppression des comptes |
+L’[offre Free](https://docs.railway.com/pricing/free-plan) partage son quota entre les services. Surveiller leur consommation, notamment les connexions Socket.IO et MongoDB qui peuvent maintenir les services actifs. La base Railway est indépendante d’Atlas.
 
-Pour tester, publier un message avec @lina et #Campus. Se déconnecter et saisir lina avec six caractères fictifs. Vérifier la mention, aimer et commenter, puis revenir sur le premier compte. En mode vacances la liste reste accessible sans badge. L’administrateur peut supprimer les contenus d’autrui depuis leur discussion, sans les modifier.
+## Option Render
 
-## Lire le code
+Le [plan de déploiement Render](render.yaml) lance un service Node.js gratuit à Francfort. Express sert l’interface React, l’API, les images et Socket.IO sur une même adresse HTTPS. Les photos et les comptes utilisent la base MongoDB Atlas configurée pour le projet.
 
-- src/main.jsx démarre React et charge style.css.
-- src/App.jsx lit la route et choisit une page. Les paramètres sont passés via les propriétés React.
-- src/pages contient un fichier par écran. Commencer par Home.jsx.
-- src/components regroupe les cartes, le formulaire de publication et les éléments communs.
-- src/actions.js gère les interactions et src/data.js les exemples, les photos et les requêtes HTTP.
-- src/utils.js regroupe trois petits utilitaires.
+### Première publication sur Render
 
-Exemple de parcours pour un like : le bouton dans Cards.jsx appelle toggle dans actions.js. La fonction update dans App.jsx enregistre la nouvelle liste et React actualise le compteur.
+1. Autoriser l’application GitHub de Render pour le dépôt privé `osamaaaaa07/Z` et ouvrir [Déployer la branche deploy-free](https://render.com/deploy?repo=https://github.com/osamaaaaa07/Z/tree/deploy-free).
+2. Vérifier que le service utilise le plan **Free**. Renseigner `MONGODB_URI` uniquement dans le champ secret Render avec une URI Atlas valide pour `student_social_network`. Utiliser un compte limité à cette base. Render génère une clé JWT propre au service. Aucun fichier .env ne doit être publié.
+3. Dans le tableau de bord du service, relever les [plages IP sortantes](https://render.com/docs/outbound-ip-addresses). Les autoriser dans **Network Access** du projet Atlas concerné, puis relancer le déploiement si la première connexion a échoué.
+4. Vérifier que `/health` renvoie HTTP 200 avec `database` égal à `connected`. Ouvrir ensuite le site et vérifier la connexion, une publication et sa notification dans un autre compte.
 
-## Raccorder le serveur
+Les déploiements suivants sont manuels depuis Render. Le [plan gratuit](https://render.com/docs/free) met le service en veille après 15 minutes sans trafic. Surveiller les quotas de Render et la taille de la base Atlas, photos comprises. Spotify reste facultatif.
 
-1. Dans vite.config.js, adapter les proxys /api et /uploads au port Express. En production configurer le même routage sur l’hébergement. Garder MongoDB et tous les secrets côté serveur.
-2. Dans src/data.js, request est un utilitaire HTTP prêt à appeler, encore inutilisé. Remplacer load et update dans App par des lectures et mutations asynchrones. Exemple après authentification, `await request('/tweets/1/likes','POST',undefined,token)`. Gérer attente, erreurs et rechargement. Mapper les _id MongoDB vers les identifiants utilisés à l’écran.
-3. Dans Auth, brancher POST /auth/register et /auth/login puis GET /auth/me. Ne jamais accepter role depuis le formulaire. Renouveler la connexion après expiration du JWT ou une erreur 401. Vérifier côté serveur rôle, propriété et session à chaque requête.
-4. Dans Settings et person, brancher GET /users/:username, PUT /users/me et /users/me/vacation-mode, GET /users/:username/{tweets,followers,following}, POST et DELETE /users/:username/follow.
-5. Pour le fil, GET /tweets, /tweets/feed, /tweets?hashtag=Campus et /tweets/:id. Dans Editor, POST /tweets et PUT /tweets/:id avec FormData pour les images. Vérifier côté serveur le contenu de 1 à 280 caractères, la bio de 160 caractères et les images JPEG, PNG ou WebP de 5 Mo maximum.
-6. Dans src/actions.js, dans toggle, POST et DELETE /tweets/:id/likes ou /retweets. La démo utilise des couples utilisateur et publication. Sur le serveur, résoudre retweetOf vers l’original et retourner les compteurs agrégés. Pour les commentaires, GET et POST /tweets/:id/comments puis PUT et DELETE /comments/:id.
-7. Pour la modération, DELETE /tweets/:id et /comments/:id. Pour les comptes, GET /admin/users, PUT /admin/users/:id/role et DELETE /admin/users/:id. Assurer les suppressions en cascade côté serveur.
-8. Remplacer les notifications locales par GET /notifications, PUT /notifications/:id/read et /notifications/read-all. Installer socket.io-client lors du raccordement et écouter notification:new. En vacances, conserver la notification sans alerte.
-9. Remplacer le bouton Spotify simulé par GET /spotify/auth-url puis POST /spotify/callback après validation de state. Alimenter le sélecteur via GET /spotify/tracks, transmettre spotifyTrackId à la création et déconnecter via DELETE /spotify/connection. Prévoir une publication sans musique en cas de SPOTIFY_UNAVAILABLE.
+## Vérification locale
 
-Les photos de démonstration sont compressées dans le navigateur. Le stockage local est limité. La recherche porte sur les données chargées. Aucun échange entre appareils, OAuth, diffusion temps réel ou contrôle de sécurité effectif avant intégration du serveur.
+Suivre le [guide du serveur](Z_backend/README.md) pour les dépendances et MongoDB local. Les tests utilisent des bases temporaires distinctes. Depuis la racine dans PowerShell, lancer
 
-## Avant la remise
-
-- [ ] Tester les rôles avec deux comptes, y compris les refus 401 et 403 et la suppression en cascade.
-- [ ] Vérifier les doublons, la pagination, les formulaires invalides et les erreurs réseau.
-- [ ] Tester la navigation sur mobile, les notifications entre deux navigateurs et le mode vacances.
-- [ ] Retirer les comptes de démo, configurer les variables serveur, compiler et déployer.
+```powershell
+npm.cmd --prefix Z_frontend run build
+$env:NODE_ENV = 'production'
+try {
+  npm.cmd --prefix Z_backend/server test
+  npm.cmd --prefix Z_frontend test
+} finally {
+  Remove-Item Env:NODE_ENV
+}
+```

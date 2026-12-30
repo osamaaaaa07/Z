@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: z-campus
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: deploy-free
+    autoDeployTrigger: "off"
+    buildCommand: npm --prefix Z_backend/server ci --omit=dev && npm --prefix Z_frontend ci --include=dev && npm --prefix Z_frontend run build
+    startCommand: npm --prefix Z_backend/server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.21.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false

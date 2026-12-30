@@ -1,0 +1,26 @@
+{
+  "name": "student-social-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/api.test.js",
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:indexes": "node src/scripts/create-indexes.js",
+    "db:verify": "node src/scripts/verify-db.js",
+    "admin:create": "node src/scripts/create-admin.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.0.0",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6",
+    "socket.io": "^4.8.1"
+  }
+}
