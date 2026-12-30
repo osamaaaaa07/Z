@@ -1,0 +1,55 @@
+name: z-campus-demo
+services:
+  mongo:
+    image: mongo:8.0
+    networks: [database]
+    volumes:
+      - demo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  web:
+    build: .
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [database, origin]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/student_social_network
+      TRUST_PROXY_HOPS: "1"
+    command:
+      - node
+      - --input-type=module
+      - -e
+      - |
+        import { randomBytes } from 'node:crypto';
+        process.env.JWT_SECRET = randomBytes(32).toString('hex');
+        await import('./src/server.js');
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [origin, internet]
+    command: tunnel --no-autoupdate --protocol http2 --url http://web:8080
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+networks:
+  database:
+    internal: true
+  origin:
+    internal: true
+  internet: {}
+volumes:
+  demo_data: {}

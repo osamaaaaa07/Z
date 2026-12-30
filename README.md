@@ -1,5 +1,20 @@
 # Z · Déploiement web
 
+## Démonstration temporaire avec Docker
+
+Le fichier `compose.demo.yaml` lance un MongoDB isolé, le serveur web et un [tunnel Cloudflare temporaire](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Seul le site est public. Toute personne qui connaît le lien peut créer un compte. Utiliser des données de démonstration.
+
+Depuis la racine, avec Docker Desktop actif, lancer
+
+```powershell
+docker compose -f compose.demo.yaml up -d --build --wait
+docker compose -f compose.demo.yaml logs tunnel | Select-String 'https://[a-z0-9-]+\.trycloudflare\.com'
+```
+
+Le lien apparaît après quelques secondes et change à chaque redémarrage du tunnel. Les données restent dans le volume Docker local. Les sessions expirent au redémarrage du serveur web. Spotify est désactivé.
+
+Pour fermer le lien et arrêter la démo en conservant les données, lancer `docker compose -f compose.demo.yaml down`.
+
 ## Railway Free
 
 Le Dockerfile à la racine compile React et démarre Express sur le port 8080. Les fichiers .env et les données locales sont exclus de l’image. Le conteneur fonctionne avec un utilisateur sans droits administrateur.

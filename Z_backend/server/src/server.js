@@ -25,7 +25,9 @@ const allowedOrigins = (process.env.CLIENT_URL || railwayUrl || process.env.REND
   .map((origin) => origin.trim());
 
 app.disable("x-powered-by");
-if (process.env.RENDER === "true" || process.env.RAILWAY_SERVICE_ID) app.set("trust proxy", 1);
+if (process.env.RENDER === "true" || process.env.RAILWAY_SERVICE_ID || process.env.TRUST_PROXY_HOPS === "1") {
+  app.set("trust proxy", 1);
+}
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "32kb" }));
 
