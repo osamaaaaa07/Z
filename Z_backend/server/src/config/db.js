@@ -6,6 +6,7 @@ export async function connectDB(uri = process.env.MONGODB_URI) {
   }
 
   await mongoose.connect(uri, {
+    ...(process.env.MONGODB_DB_NAME && { dbName: process.env.MONGODB_DB_NAME }),
     serverSelectionTimeoutMS: 10_000,
   });
 

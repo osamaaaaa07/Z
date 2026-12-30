@@ -5,6 +5,7 @@ import { once } from "node:events";
 // Toujours utiliser une nouvelle base locale indépendante du .env.
 const name = "z_test_" + randomBytes(10).toString("hex");
 process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/" + name;
+process.env.MONGODB_DB_NAME = name;
 process.env.JWT_SECRET = randomBytes(32).toString("hex");
 process.env.SPOTIFY_KEY = randomBytes(32).toString("hex");
 process.env.SPOTIFY_CLIENT_ID = "";

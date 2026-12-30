@@ -1,8 +1,18 @@
 # Z · Déploiement web
 
+## Railway Free
+
+Le Dockerfile à la racine compile React et démarre Express sur le port 8080. Les fichiers .env et les données locales sont exclus de l’image. Le conteneur fonctionne avec un utilisateur sans droits administrateur.
+
+Dans le service web, définir `MONGODB_URI` comme référence à la variable privée `MONGO_URL` du service MongoDB. Définir `MONGODB_DB_NAME=student_social_network` et générer un `JWT_SECRET` propre à ce déploiement, de 32 octets aléatoires au minimum. Ne pas exposer la base sur Internet. Associer le domaine public au seul service web et vérifier `/health`.
+
+L’[offre Free](https://docs.railway.com/pricing/free-plan) partage son quota entre les services. Surveiller leur consommation, notamment les connexions Socket.IO et MongoDB qui peuvent maintenir les services actifs. La base Railway est indépendante d’Atlas.
+
+## Option Render
+
 Le [plan de déploiement Render](render.yaml) lance un service Node.js gratuit à Francfort. Express sert l’interface React, l’API, les images et Socket.IO sur une même adresse HTTPS. Les photos et les comptes utilisent la base MongoDB Atlas configurée pour le projet.
 
-## Première publication
+### Première publication sur Render
 
 1. Autoriser l’application GitHub de Render pour le dépôt privé `osamaaaaa07/Z` et ouvrir [Déployer la branche deploy-free](https://render.com/deploy?repo=https://github.com/osamaaaaa07/Z/tree/deploy-free).
 2. Vérifier que le service utilise le plan **Free**. Renseigner `MONGODB_URI` uniquement dans le champ secret Render avec une URI Atlas valide pour `student_social_network`. Utiliser un compte limité à cette base. Render génère une clé JWT propre au service. Aucun fichier .env ne doit être publié.

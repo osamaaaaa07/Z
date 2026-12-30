@@ -19,12 +19,13 @@ import { handleError } from "./http.js";
 const app = express();
 const frontend = fileURLToPath(new URL("../../../Z_frontend/dist/", import.meta.url));
 const serveSite = process.env.NODE_ENV === "production";
-const allowedOrigins = (process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173")
+const railwayUrl = process.env.RAILWAY_PUBLIC_DOMAIN && "https://" + process.env.RAILWAY_PUBLIC_DOMAIN;
+const allowedOrigins = (process.env.CLIENT_URL || railwayUrl || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173")
   .split(",")
   .map((origin) => origin.trim());
 
 app.disable("x-powered-by");
-if (process.env.RENDER === "true") app.set("trust proxy", 1);
+if (process.env.RENDER === "true" || process.env.RAILWAY_SERVICE_ID) app.set("trust proxy", 1);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "32kb" }));
 
