@@ -12,6 +12,7 @@ export async function request(path, method = 'GET', body) {
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 413) throw new Error('Envoi trop volumineux. Choisissez une image plus petite.')
     if (response.status === 401 && token && token === sessionStorage.getItem('token')) {
       sessionStorage.removeItem('token')
       location.replace('/#/connexion')

@@ -72,7 +72,8 @@ export default function App() {
       refresh()
     }
     start()
-    const socket = io({ auth: { token } })
+    const socket = io({ auth: { token }, transports: ['websocket', 'polling'], tryAllTransports: true })
+    socket.io.on('reconnect', refresh)
     socket.on('notification:new', refresh)
     socket.on('disconnect', reason => {
       if (reason === 'io server disconnect') refresh()
@@ -80,6 +81,7 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => {
       version.current++
+      socket.io.off('reconnect', refresh)
       socket.disconnect()
       window.removeEventListener('focus', refresh)
     }
