@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "container",
+  "env": {
+    "PORT": "8080",
+    "TRUST_PROXY_HOPS": "1",
+    "NOTIFICATION_CHANGE_STREAM": "1"
+  }
+}

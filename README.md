@@ -46,6 +46,28 @@ Ouvrir [Créer un compte](http://127.0.0.1:5173/#/inscription). Pour vérifier l
 
 Pour arrêter le développement, utiliser `Ctrl+C` dans chaque terminal, puis `docker compose -f Z_backend/compose.yaml down`.
 
+## Déployer sur Vercel
+
+Importer le dépôt dans Vercel en gardant la racine du projet sur `.`. Le fichier [vercel.json](vercel.json) sélectionne le runtime Container et le port `8080`. Vercel construit le [Dockerfile](Dockerfile) qui sert React, Express, les photos et Socket.IO sur le même domaine. Le [runtime Container de Vercel](https://vercel.com/docs/functions/runtimes/container) est en bêta.
+
+Avant le premier déploiement, configurer ces variables dans les paramètres du projet pour chaque environnement utilisé.
+
+| Variable | Valeur |
+| --- | --- |
+| `MONGODB_URI` | URI MongoDB Atlas avec le nom de la base. Autoriser les connexions du déploiement dans Atlas et donner au compte le rôle `readWrite` sur cette base. Les notifications utilisent les change streams MongoDB pour atteindre les clients connectés à chaque instance. |
+| `JWT_SECRET` | Secret stable et privé. Générer sa valeur avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. |
+| `CLIENT_URL` | Facultatif si les variables système Vercel sont activées. Pour un domaine personnalisé, définir la liste des origines HTTPS autorisées, séparées par des virgules et sans barre finale. |
+
+Pour Spotify, ajouter les variables du [modèle du serveur](Z_backend/server/.env.example) et enregistrer `https://<domaine>/spotify/callback` dans Spotify. Utiliser une base et un secret distincts pour les déploiements de prévisualisation.
+
+Après le déploiement, exécuter la commande suivante avec le domaine public du projet. Elle vérifie la connexion à MongoDB, les fichiers compilés, le retour Spotify et le refus des requêtes anonymes sur une route protégée.
+
+```powershell
+node scripts/check-deployment.mjs https://<domaine>
+```
+
+Ouvrir ensuite `/#/inscription` et vérifier une mention entre deux comptes. Pour les photos, viser 4 Mo au maximum afin de laisser de la place aux champs du formulaire sous la [limite de requête Vercel](https://vercel.com/docs/functions/limitations).
+
 ## Démo publique temporaire
 
 Le fichier [compose.demo.yaml](compose.demo.yaml) lance le site, une base MongoDB isolée et un [tunnel Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Docker compile l’application sans utiliser le fichier `.env` local. Les comptes et les photos de développement ou d’Atlas restent séparés de la démo. Spotify y est désactivé.
