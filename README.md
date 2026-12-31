@@ -134,3 +134,13 @@ Le tunnel sert aux démonstrations. Pour un hébergement indépendant du PC, vé
 | --- | --- |
 | [Railway](https://docs.railway.com/pricing/free-plan) | Déployer le Dockerfile, relier `MONGODB_URI` à la variable privée `MONGO_URL` du service MongoDB, définir `MONGODB_DB_NAME=student_social_network` et générer un `JWT_SECRET` dédié. Seul le service web doit avoir un domaine public. |
 | [Render](render.yaml) | Le fichier cible la branche `deploy-free` et génère `JWT_SECRET`. Fournir `MONGODB_URI` comme secret et autoriser les [plages IP sortantes](https://render.com/docs/outbound-ip-addresses) du service dans Atlas. Les déploiements automatiques sont désactivés. |
+
+
+-------------
+
+PORT=5000   
+MONGODB_URI=mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/z_campus?retryWrites=true&w=majority
+JWT_SECRET=<CHAINE_ALEATOIRE_LONGUE>
+
+
+  
