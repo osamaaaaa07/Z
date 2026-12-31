@@ -11,7 +11,7 @@ import { models } from "./models/index.js";
 import { auth, requireUser, identify } from "./auth.js";
 import { users, admin } from "./users.js";
 import { tweets } from "./tweets.js";
-import { notifications } from "./notifications.js";
+import { notifications, watchNotifications } from "./notifications.js";
 import { spotify } from "./spotify.js";
 import { directory, serveImage } from "./images.js";
 import { handleError } from "./http.js";
@@ -20,7 +20,9 @@ const app = express();
 const frontend = fileURLToPath(new URL("../../../Z_frontend/dist/", import.meta.url));
 const serveSite = process.env.NODE_ENV === "production";
 const railwayUrl = process.env.RAILWAY_PUBLIC_DOMAIN && "https://" + process.env.RAILWAY_PUBLIC_DOMAIN;
-const allowedOrigins = (process.env.CLIENT_URL || railwayUrl || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173")
+const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+  .filter(Boolean).map(domain => "https://" + domain).join(",");
+const allowedOrigins = (process.env.CLIENT_URL || vercelOrigins || railwayUrl || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173")
   .split(",")
   .map((origin) => origin.trim());
 
@@ -77,6 +79,7 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => clearTimeout(timer));
 });
 
+const streamController = new AbortController();
 try {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error("JWT_SECRET doit contenir au moins 32 caractères.");
@@ -84,6 +87,11 @@ try {
   if (serveSite) await access(frontend + "index.html");
   await connectDB();
   for (const model of models) await model.createIndexes();
+  if (process.env.NOTIFICATION_CHANGE_STREAM === "1") {
+    watchNotifications(io, streamController.signal).catch(error => {
+      console.error("Notification stream stopped:", error.code || error.name);
+    });
+  }
   const port = Number(process.env.PORT || 5000);
   httpServer.listen(port, process.env.HOST || "127.0.0.1", () => {
     console.log(`API listening on port ${httpServer.address().port}`);
@@ -95,6 +103,7 @@ try {
 
 async function shutdown() {
   console.log("Shutting down...");
+  streamController.abort();
   io.close();
   httpServer.close();
   await mongoose.disconnect();
