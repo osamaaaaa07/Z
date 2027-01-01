@@ -1,0 +1,10 @@
+**
+!Z_backend/server/package*.json
+!Z_backend/server/src/**
+!Z_frontend/package*.json
+!Z_frontend/index.html
+!Z_frontend/vite.config.js
+!Z_frontend/public/**
+!Z_frontend/src/**
+**/.env*
+**/node_modules

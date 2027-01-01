@@ -12,8 +12,8 @@ try {
   if (!username || !email || !password) {
     throw new Error("Set ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD before running this script.");
   }
-  if (password.length < 12) {
-    throw new Error("Use an admin password of at least 12 characters.");
+  if (!/^[a-z0-9_]{3,30}$/.test(username) || password.length < 12 || bcrypt.truncates(password)) {
+    throw new Error("Use a valid username and an admin password of at least 12 characters, up to 72 bytes.");
   }
 
   await connectDB();

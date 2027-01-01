@@ -4,7 +4,7 @@ import { FiBookmark, FiUpload, FiMoreHorizontal, FiEdit2, FiHeart, FiMessageCirc
 import { FaSpotify } from 'react-icons/fa'
 import { Avatar, Rich } from './Common'
 
-export function createCards({ state, id, me, user, patch, has, count, toggle, remove }) {
+export function createCards({ state, id, me, user, update, has, count, toggle, remove }) {
   const person = (u, admin = false) => <div className="row person my-4" key={u.id}>
     <Avatar u={u} />
     <a className="min-w-0 flex-1" href={'#/profil/' + u.id}>
@@ -12,11 +12,9 @@ export function createCards({ state, id, me, user, patch, has, count, toggle, re
       <small>@{u.id}</small>
     </a>
     {u.id !== id && (admin ? <>
-      <button className="soft" onClick={() => patch({
-        admin: !u.admin
-      }, u.id)}>{u.admin ? 'Rétrograder' : 'Promouvoir'}</button>
-      <button title="Supprimer le compte" onClick={() => remove(null, u.id)}><FiTrash2 /></button>
-    </> : <button className="soft" onClick={() => toggle('follows', u.id, 'vous suit')}>{has('follows', u.id) ? 'Abonné' : 'Suivre'}</button>)}
+      <button className="soft" onClick={() => update('/admin/users/' + u.key + '/role', 'PUT', { role: u.admin ? 'USER' : 'ADMIN' })}>{u.admin ? 'Rétrograder' : 'Promouvoir'}</button>
+      <button title="Supprimer le compte" onClick={() => remove(null, u.key)}><FiTrash2 /></button>
+    </> : <button className="soft" onClick={() => toggle('follows', u.id)}>{has('follows', u.id) ? 'Abonné' : 'Suivre'}</button>)}
   </div>;
   // Les compteurs et les liens pointent toujours vers le tweet original.
   const card = p => {
@@ -54,13 +52,13 @@ export function createCards({ state, id, me, user, patch, has, count, toggle, re
         </div>
         <p className="whitespace-pre-wrap"><Rich text={p.text}/></p>
         {(p.art||p.photo)&&<a href={url}><img className="media" alt="Illustration du post" src={p.photo||'/campus.svg'}/></a>}
-        {p.track&&<div className="row music"><FaSpotify/>{p.track}</div>}
+        {p.track&&<div className="row music"><FaSpotify/><a href={p.track.spotifyUrl} target="_blank" rel="noreferrer">{p.track.name} · {p.track.artistName}</a></div>}
         <div className="actions">
           <a href={url} title="Répondre"><FiMessageCircle/>{replies||''}</a>
-          <button title="Republier" aria-pressed={shared} className="repost" onClick={()=>toggle('reposts',p.id,'a republié votre publication',p)}><FiRepeat/>{count('reposts',p.id)||''}</button>
-          <button title="Aimer" aria-pressed={liked} className="like" onClick={()=>toggle('likes',p.id,'a aimé votre publication',p)}><FiHeart fill={liked?'currentColor':'none'}/>{count('likes',p.id)||''}</button>
+          <button title="Republier" aria-pressed={shared} className="repost" onClick={()=>toggle('reposts',p.id)}><FiRepeat/>{count('reposts',p.id)||''}</button>
+          <button title="Aimer" aria-pressed={liked} className="like" onClick={()=>toggle('likes',p.id)}><FiHeart fill={liked?'currentColor':'none'}/>{count('likes',p.id)||''}</button>
           <div className="row">
-            <button title="Signet" aria-pressed={marked} onClick={()=>patch({saved:marked?saved.filter(k=>k!==p.id):[p.id,...saved]})}><FiBookmark fill={marked?'currentColor':'none'}/></button>
+            <button title="Signet" aria-pressed={marked} onClick={()=>update('/tweets/' + p.id + '/bookmarks', marked ? 'DELETE' : 'POST')}><FiBookmark fill={marked?'currentColor':'none'}/></button>
             <button title="Partager" onClick={copyLink}><FiUpload/></button>
           </div>
         </div>

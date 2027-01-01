@@ -1,107 +1,100 @@
-// Données fictives. Les relations utilisent les identifiants, jamais une copie du tweet.
-export const tracks = ['Sunset Lover · Petit Biscuit', 'Intro · The xx', 'Nights · Frank Ocean'];
-export const seed = {
-  session: 'nora',
-  users: ['Nora Mansour', 'Lina Amrani', 'Adam Bennani', 'Sara El Idrissi', 'Mehdi Alaoui'].map((name, i) => ({
-    name,
-    id: name.split(' ')[0].toLowerCase(),
-    bio: ['Sciences • Club étudiant', 'Architecture & photographie', 'Informatique • Club code', 'Design graphique', 'Sciences économiques'][i],
-    color: ['#573de0', '#e66342', '#166965', '#bb4471', '#335aba'][i],
-    admin: i === 4
-  })),
-  follows: [['nora', 'lina'], ['adam', 'nora'], ['sara', 'lina']],
-  posts: [{
-    id: '1',
-    author: 'lina',
-    text: 'Le campus à l’heure dorée, juste après les cours. Qui vient dessiner avec nous jeudi sur les marches de la bibliothèque ? #Croquis #Campus',
-    art: true,
-    time: Date.now() - 720000
-  }, {
-    id: '2',
-    author: 'adam',
-    text: 'On cherche une personne à l’aise avec React pour le hackathon de Rabat. On se retrouve au foyer à 17 h ! #Hackathon #DevWeb',
-    time: Date.now() - 3600000
-  }, {
-    id: '3',
-    author: 'sara',
-    text: 'Ma bande-son pour finir les planches de demain. Vous écoutez quoi pendant les révisions ? #Campus',
-    track: tracks[0],
-    time: Date.now() - 7200000
-  }, {
-    id: '4',
-    author: 'nora',
-    text: 'Première séance du club aéronautique ce vendredi en B12. Venez avec vos questions ! #Campus #Aéro',
-    time: Date.now() - 86400000
-  }],
-  likes: [['adam', '1'], ['sara', '1'], ['lina', '4']],
-  reposts: [['sara', '2']],
-  comments: [{
-    id: '5',
-    post: '1',
-    author: 'adam',
-    text: 'Je prends les feutres !'
-  }],
-  notes: [{
-    id: '6',
-    to: 'nora',
-    from: 'adam',
-    action: 'vous suit'
-  }, {
-    id: '7',
-    to: 'nora',
-    from: 'lina',
-    action: 'a aimé votre publication',
-    post: '4'
-  }]
-};
-// Au premier lancement, on charge les exemples. Ensuite, on relit la session locale.
-export function load() {
-  try {
-    // À la première ouverture de Z, récupérer les données de la version précédente.
-    const saved = localStorage.getItem('z-campus-v2') ?? localStorage.getItem('echo-campus-v2')
-    return JSON.parse(saved) || seed
-  } catch {
-    return seed;
+import { useEffect, useState } from 'react'
+
+export async function request(path, method = 'GET', body) {
+  const token = sessionStorage.getItem('token')
+  const headers = {}
+  if (token) headers.Authorization = 'Bearer ' + token
+  if (body && !(body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(body)
+  }
+  const response = await fetch('/api' + path, { method, headers, body })
+  if (response.status === 204) return null
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    if (response.status === 401 && token && token === sessionStorage.getItem('token')) {
+      sessionStorage.removeItem('token')
+      location.replace('/#/connexion')
+      location.reload()
+    }
+    const message = data?.message
+    if (message === 'SPOTIFY_UNAVAILABLE') throw new Error('Spotify indisponible. Vous pouvez poster sans musique.')
+    throw new Error(message || 'Serveur inaccessible.')
+  }
+  return data
+}
+
+// Pour ce petit réseau, on charge les pages afin de garder la recherche locale.
+async function all(path) {
+  const results = []
+  for (let page = 1; ; page++) {
+    const items = await request(path + '?limit=100&page=' + page)
+    results.push(...items)
+    if (items.length < 100) return results
   }
 }
-// TODO API : remplacer les mutations locales par des requêtes puis recharger les listes.
-// Ne jamais passer le JWT à Spotify. Le serveur gère les secrets et les jetons OAuth.
-export async function request(path, method = 'GET', body, token) {
-  const multipart = body instanceof FormData;
-  const response = await fetch('/api' + path, {
-    method,
-    headers: {
-      ...(token ? {
-        Authorization: 'Bearer ' + token
-      } : {}),
-      ...(!multipart && body ? {
-        'Content-Type': 'application/json'
-      } : {})
-    },
-    body: multipart ? body : JSON.stringify(body)
-  });
-  const result = response.status === 204 ? null : await response.json();
-  if (!response.ok) throw new Error(result?.message || 'Erreur ' + response.status);
-  return result;
+
+const labels = {
+  LIKE: 'a aimé votre publication',
+  COMMENT: 'a commenté votre publication',
+  RETWEET: 'a republié votre publication',
+  MENTION: 'vous a mentionné',
+  FOLLOW: 'vous suit'
 }
+
+// Les liens de profil utilisent le pseudo, les relations MongoDB utilisent le _id.
+export async function load() {
+  const [me, tweets, comments, notes] = await Promise.all([
+    request('/auth/me'), all('/tweets'), all('/comments'), all('/notifications')
+  ])
+  const people = await all('/users')
+  const names = new Map(people.map(u => [u._id, u.username]))
+  const users = people.map(u => ({
+    id: u.username, key: u._id, name: u.name || u.username,
+    bio: u.bio, photo: u.avatarUrl, admin: u.role === 'ADMIN', color: '#6140db',
+    ...(u._id === me._id && { saved: me.bookmarks, away: me.vacationMode, spotify: me.spotifyConnected })
+  }))
+  return {
+    session: me.username, users,
+    posts: tweets.filter(p => names.has(p.author)).map(p => ({
+      id: p._id, author: names.get(p.author), text: p.content, photo: p.imageUrl,
+      time: Date.parse(p.createdAt), track: p.spotifyTrack
+    })),
+    follows: people.flatMap(u => u.following.map(id => [u.username, names.get(id)])),
+    likes: tweets.flatMap(p => p.likedBy.map(id => [names.get(id), p._id])),
+    reposts: tweets.flatMap(p => p.repostedBy.map(id => [names.get(id), p._id])),
+    comments: comments.filter(c => names.has(c.author)).map(c => ({
+      id: c._id, author: names.get(c.author), post: c.tweet, text: c.content
+    })),
+    notes: notes.filter(n => names.has(n.actor)).map(n => ({
+      id: n._id, from: names.get(n.actor), post: n.tweet, action: labels[n.type], read: n.isRead
+    }))
+  }
+}
+
 export function readPhoto(file, done) {
-  if (!file) return;
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5242880) return alert('JPEG, PNG ou WebP de 5 Mo maximum.');
-  // Compression pour la démo locale uniquement. Envoyer le File via FormData à Express.
-  const img = new Image(),
-    url = URL.createObjectURL(file);
-  img.onload = () => {
-    URL.revokeObjectURL(url);
-    const canvas = document.createElement('canvas'),
-      scale = Math.min(1, 1200 / Math.max(img.width, img.height));
-    canvas.width = img.width * scale;
-    canvas.height = img.height * scale;
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    done(canvas.toDataURL('image/webp', .8));
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    alert('Image illisible');
-  };
-  img.src = url;
+  if (!file) return
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5242880) {
+    return alert('JPEG, PNG ou WebP de 5 Mo maximum.')
+  }
+  done(file)
+}
+
+export function usePreview(photo) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    if (!(photo instanceof File)) return
+    const preview = URL.createObjectURL(photo)
+    setUrl(preview)
+    return () => URL.revokeObjectURL(preview)
+  }, [photo])
+  return photo instanceof File ? url : photo
+}
+
+export function formWithPhoto(fields, photo) {
+  const form = new FormData()
+  for (const [key, value] of Object.entries(fields)) form.set(key, value)
+  if (photo instanceof File) form.set('image', photo)
+  if (photo === null) form.set('removeImage', 'true')
+  return form
 }

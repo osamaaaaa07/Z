@@ -44,11 +44,15 @@ const userSchema = new Schema(
       maxlength: 254,
     },
     passwordHash: { type: String, required: true, select: false },
+    name: { type: String, trim: true, maxlength: 80 },
+    bookmarks: { type: [{ type: ObjectId, ref: "Tweet" }], select: false },
     role: { type: String, enum: ["USER", "ADMIN"], default: "USER", required: true },
     bio: { type: String, trim: true, maxlength: 160, default: "" },
     avatarUrl: { type: String, trim: true },
     vacationMode: { type: Boolean, default: false, required: true },
     spotify: { type: spotifyAccountSchema, select: false },
+    spotifyState: { type: String, select: false },
+    stateExpires: { type: Date, select: false },
   },
   { timestamps: true, collection: "users", autoIndex: false }
 );

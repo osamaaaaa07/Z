@@ -1,52 +1,40 @@
-// Les boutons appellent ces actions. Remplacer progressivement les simulations par request().
-// update reçoit uniquement les listes modifiées pour préserver le reste de la session.
-import { uid, go } from './utils'
-export function createActions(state, update, page, me) {
-  const id = me.id
-  // Seuls les champs fournis remplacent les anciennes valeurs du profil.
-  const patch = (fields, target = id) => update({
-    users: state.users.map(u => u.id === target ? {
-      ...u,
-      ...fields
-    } : u)
-  });
-  const notes = state.notes.filter(n => n.to === id),
-    badge = !me.away && notes.some(n => !n.read);
-  // Une action sur son propre contenu ne génère aucune notification.
-  const notify = (to, action, post) => to === id ? state.notes : [{
-    id: uid(),
-    from: id,
-    to,
-    action,
-    post
-  }, ...state.notes];
-  // Une relation est un couple [utilisateur, cible]. La cible peut être un compte ou un tweet.
-  const has = (key, target) => state[key].some(([a, b]) => a === id && b === target);
-  const count = (key, target) => state[key].filter(x => x[1] === target).length;
-  // Un deuxième clic annule le like, le partage ou l’abonnement.
-  function toggle(key, target, action, p) {
-    const active = has(key, target);
-    update({
-      [key]: active ? state[key].filter(([a, b]) => a !== id || b !== target) : [[id, target], ...state[key]],
-      notes: active ? state.notes : notify(p?.author || target, action, p?.id)
-    });
+import { go } from './utils'
+import { request, formWithPhoto } from './data'
+
+export function createActions(state, refresh, page, me) {
+  const notes = state.notes
+  const badge = !me.away && notes.some(n => !n.read)
+  const has = (key, target) => state[key].some(([a, b]) => a === me.id && b === target)
+  const count = (key, target) => state[key].filter(x => x[1] === target).length
+
+  async function update(path, method, data) {
+    try {
+      await request(path, method, data)
+    } catch (error) {
+      alert(error.message)
+      return false
+    }
+    await refresh()
+    return true
   }
-  // En production la cascade est assurée par le service de suppression Express.
-  function remove(post, account) {
-    if (!confirm('Confirmer la suppression définitive dans la démo ?')) return;
-    const posts = state.posts.filter(p => p.id !== post && p.author !== account);
-    const exists = k => posts.some(p => p.id === k);
-    const rel = list => list.filter(([a, b]) => a !== account && exists(b));
-    update({
-      posts,
-      users: state.users.filter(u => u.id !== account),
-      likes: rel(state.likes),
-      reposts: rel(state.reposts),
-      follows: state.follows.filter(r => !r.includes(account)),
-      comments: state.comments.filter(c => c.author !== account && exists(c.post)),
-      notes: state.notes.filter(n => n.from !== account && n.to !== account && (!n.post || exists(n.post)))
-    });
-    if (page === 'tweet') go('');
+
+  function savePost({ text, photo, track }, id) {
+    const form = formWithPhoto({ content: text, spotifyTrackId: track }, photo)
+    return id ? update('/tweets/' + id, 'PUT', form) : update('/tweets', 'POST', form)
   }
-  return { patch, notes, badge, notify, has, count, toggle, remove }
+
+  function toggle(key, target) {
+    const method = has(key, target) ? 'DELETE' : 'POST'
+    if (key === 'follows') return update('/users/' + target + '/follow', method)
+    const action = key === 'likes' ? 'likes' : 'retweets'
+    return update('/tweets/' + target + '/' + action, method)
+  }
+
+  async function remove(post, account) {
+    if (!confirm('Confirmer la suppression définitive ?')) return
+    const path = account ? '/admin/users/' + account : '/tweets/' + post
+    if (await update(path, 'DELETE') && page === 'tweet') go('')
+  }
+
+  return { notes, badge, has, count, toggle, remove, savePost, update }
 }
